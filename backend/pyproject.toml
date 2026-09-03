@@ -1,0 +1,23 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Rehan Patel", email = "rehanpatel385@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.141.1",
+    "geopy>=2.5.0",
+    "passlib>=1.7.4",
+    "pydantic>=2.13.5",
+    "python-jose>=3.5.0",
+    "python-multipart>=0.0.32",
+    "uvicorn>=0.52.4",
+]
+
+[tool.pyright]
+include = ["app"]
+typeCheckingMode = "basic"
+
