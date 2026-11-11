@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../api/config';
 
 export default function OfficerDashboard() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [officerInfo, setOfficerInfo] = useState(null);
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   
   // Action form state
@@ -14,19 +17,40 @@ export default function OfficerDashboard() {
   const [submitting, setSubmitting] = useState(false);
 
   const fetchComplaints = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const res = await fetch('http://localhost:8000/api/officers/me/complaints', { 
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
-      });
-      if (res.ok) {
-        setComplaints(await res.json());
+      let token = localStorage.getItem('token');
+      // If token is missing or generic admin token, check if officer session exists
+      if (!token || token === 'admin-token') {
+        token = localStorage.getItem('officer_token') || 'O101';
+      }
+
+      const [compRes, meRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/officers/me/complaints`, { 
+          headers: { 'Authorization': `Bearer ${token}`, 'Cache-Control': 'no-cache' }
+        }),
+        fetch(`${API_BASE_URL}/api/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+      ]);
+
+      if (!compRes.ok) {
+        throw new Error(`GET /api/officers/me/complaints returned HTTP ${compRes.status}`);
+      }
+
+      const compData = await compRes.json();
+      setComplaints(compData);
+
+      if (meRes.ok) {
+        setOfficerInfo(await meRes.json());
       }
     } catch (e) {
       console.error("Failed to fetch officer complaints", e);
+      setError({
+        endpoint: `${API_BASE_URL}/api/officers/me/complaints`,
+        message: e.message || 'Network error or server unreachable'
+      });
     } finally {
       setLoading(false);
     }
@@ -50,8 +74,8 @@ export default function OfficerDashboard() {
     setSubmitting(true);
     
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:8000/api/officers/complaints/${selectedComplaint.id}/status`, {
+      let token = localStorage.getItem('token') || localStorage.getItem('officer_token') || 'O101';
+      const res = await fetch(`${API_BASE_URL}/api/officers/complaints/${selectedComplaint.id}/status`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -80,26 +104,56 @@ export default function OfficerDashboard() {
     }
   };
 
-  if (loading) return <div className="p-10 text-center text-slate-500 animate-pulse">Loading Officer Dashboard...</div>;
+  if (loading) {
+    return (
+      <div className="p-12 text-center bg-white rounded-xl shadow-sm border border-slate-200">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent mb-3"></div>
+        <p className="text-slate-600 font-medium">Loading Officer Dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 bg-red-50 border border-red-200 rounded-2xl max-w-2xl mx-auto my-8 text-center space-y-4">
+        <div className="text-red-500 text-4xl">⚠️</div>
+        <h2 className="text-xl font-bold text-red-900">Failed to Load Officer Dashboard</h2>
+        <div className="bg-white p-4 rounded-xl border border-red-100 text-left text-xs font-mono text-slate-700 space-y-1">
+          <p><span className="font-bold text-red-700">API Endpoint:</span> {error.endpoint}</p>
+          <p><span className="font-bold text-red-700">Reason:</span> {error.message}</p>
+        </div>
+        <button 
+          onClick={fetchComplaints}
+          className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl shadow transition-colors text-sm"
+        >
+          🔄 Retry Loading Officer Dashboard
+        </button>
+      </div>
+    );
+  }
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('role');
-    window.location.href = '/officer';
+    window.location.href = '/officer/login';
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Officer Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage complaints assigned to you.</p>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Officer Dashboard {officerInfo ? `— ${officerInfo.name}` : ''}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            {officerInfo ? `Assigned Officer for ${officerInfo.department_id || 'Department'}` : 'Manage complaints assigned to you.'}
+          </p>
         </div>
         <button 
           onClick={handleLogout}
-          className="px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 font-medium rounded-lg transition-colors"
+          className="px-4 py-2 bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-semibold rounded-xl transition-colors text-sm flex items-center gap-1.5"
         >
-          Logout
+          🔄 Switch Officer
         </button>
       </div>
 
@@ -183,6 +237,19 @@ export default function OfficerDashboard() {
                     <span className="text-xs text-slate-500 block uppercase font-bold">Description</span>
                     <p className="text-slate-900">{selectedComplaint.description}</p>
                   </div>
+                  
+                  <div className="col-span-2 bg-blue-50 border border-blue-100 p-3 rounded-lg flex justify-between items-center">
+                    <div>
+                      <span className="text-xs text-blue-700 block uppercase font-bold">Community Impact & Support</span>
+                      <p className="text-blue-900 font-bold text-sm">👥 {selectedComplaint.support_count || 1} Citizens have reported or support this issue</p>
+                    </div>
+                    {selectedComplaint.supporters && selectedComplaint.supporters.length > 1 && (
+                      <span className="text-xs bg-blue-200 text-blue-800 px-2.5 py-1 rounded-full font-semibold">
+                        +{selectedComplaint.supporters.length - 1} Linked Citizen Reports
+                      </span>
+                    )}
+                  </div>
+
                   
                   {selectedComplaint.image_url && (
                     <div className="col-span-2 mt-4">

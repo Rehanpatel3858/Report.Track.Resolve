@@ -1,17 +1,25 @@
 import { Navigate, Outlet } from 'react-router-dom';
 
 const ProtectedRoute = ({ role }) => {
-  const token = localStorage.getItem('token');
-  const userRole = localStorage.getItem('role');
+  let token = localStorage.getItem('token');
+  let userRole = localStorage.getItem('role');
+
+  if (role === 'ADMIN') {
+    // Admin login password requirement removed for prototype: auto-set admin token & role
+    if (!token || userRole !== 'ADMIN') {
+      localStorage.setItem('token', 'admin-token');
+      localStorage.setItem('role', 'ADMIN');
+      token = 'admin-token';
+      userRole = 'ADMIN';
+    }
+  }
 
   if (!token) {
-    return <Navigate to={role === 'ADMIN' ? '/admin/login' : '/citizen/login'} replace />;
+    return <Navigate to={role === 'OFFICER' ? '/officer/login' : '/citizen/login'} replace />;
   }
 
   if (role && userRole !== role) {
-    // If trying to access admin without admin role, go to citizen dashboard
-    // If trying to access citizen without citizen role, go to admin dashboard
-    return <Navigate to={userRole === 'ADMIN' ? '/admin' : '/citizen'} replace />;
+    return <Navigate to={userRole === 'ADMIN' ? '/admin' : userRole === 'OFFICER' ? '/officer/dashboard' : '/citizen'} replace />;
   }
 
   return <Outlet />;

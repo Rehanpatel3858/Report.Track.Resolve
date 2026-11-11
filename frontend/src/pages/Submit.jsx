@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { API_BASE_URL } from '../api/config';
 
 export default function Submit() {
   const [desc, setDesc] = useState('');
@@ -13,7 +14,7 @@ export default function Submit() {
     setStatus('');
     
     try {
-      const res = await fetch('http://localhost:8000/api/complaints', {
+      const res = await fetch(`${API_BASE_URL}/api/complaints`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

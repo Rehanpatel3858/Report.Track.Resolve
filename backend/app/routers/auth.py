@@ -43,11 +43,6 @@ def get_current_officer(user: User = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Not authorized")
     return user
 
-def get_current_officer(user: User = Depends(get_current_user)):
-    if user.role != "OFFICER":
-        raise HTTPException(status_code=403, detail="Not authorized")
-    return user
-
 @router.post("/admin/login", response_model=Token)
 def admin_login(login_data: AdminLogin):
     admin_user = os.getenv("ADMIN_USERNAME", "admin")

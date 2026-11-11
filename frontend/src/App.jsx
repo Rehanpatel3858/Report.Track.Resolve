@@ -3,6 +3,8 @@ import MainLayout from './layouts/MainLayout';
 import Landing from './pages/Landing';
 import GuestReport from './pages/GuestReport';
 import Track from './pages/Track';
+import HelpCenter from './pages/HelpCenter';
+import DepartmentHelp from './pages/DepartmentHelp';
 import CitizenDashboard from './pages/CitizenDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminReview from './pages/AdminReview';
@@ -23,6 +25,9 @@ function App() {
           <Route path="/report" element={<GuestReport />} />
           <Route path="/track" element={<Track />} />
           <Route path="/track/:id" element={<Track />} />
+          <Route path="/help" element={<HelpCenter />} />
+          <Route path="/help/:departmentId" element={<DepartmentHelp />} />
+          <Route path="/rules" element={<HelpCenter />} />
           
           {/* Auth Routes */}
           <Route path="/admin/login" element={<AdminLogin />} />

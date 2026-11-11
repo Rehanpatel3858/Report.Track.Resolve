@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { API_BASE_URL } from '../api/config';
 
 export default function CitizenDashboard() {
   const [complaints, setComplaints] = useState([]);
@@ -11,7 +12,7 @@ export default function CitizenDashboard() {
         const token = localStorage.getItem('token');
         const headers = { 'Authorization': `Bearer ${token}` };
         
-        const res = await fetch('http://localhost:8000/api/complaints/me', { headers });
+        const res = await fetch(`${API_BASE_URL}/api/complaints/me`, { headers });
         if (res.ok) {
           const data = await res.json();
           setComplaints(data);
@@ -96,19 +97,25 @@ export default function CitizenDashboard() {
                   <h3 className="text-base font-medium text-slate-900 mb-1">
                     {c.category} - {c.description.substring(0, 60)}{c.description.length > 60 ? '...' : ''}
                   </h3>
-                  <div className="flex items-center text-sm text-slate-500 gap-4 mt-2">
+                  <div className="flex flex-wrap items-center text-sm text-slate-500 gap-4 mt-2">
                     <span>Submitted on {new Date(c.created_at).toLocaleDateString()}</span>
-                    {c.priority && (
-                      <span className="flex items-center gap-1">
-                        <span className={`w-2 h-2 rounded-full ${c.priority === 'Critical' ? 'bg-red-500' : c.priority === 'High' ? 'bg-orange-500' : 'bg-yellow-500'}`}></span>
-                        {c.priority} Priority
+                    {(c.priority || c.admin_verified_priority || c.final_ai_priority || c.ai_priority || c.ml_priority) && (
+                      <span className="flex items-center gap-1 font-medium">
+                        <span className={`w-2 h-2 rounded-full ${
+                          (c.priority || c.admin_verified_priority || c.final_ai_priority || c.ai_priority || c.ml_priority || '').toUpperCase() === 'CRITICAL' ? 'bg-red-500' : 
+                          (c.priority || c.admin_verified_priority || c.final_ai_priority || c.ai_priority || c.ml_priority || '').toUpperCase() === 'HIGH' ? 'bg-orange-500' : 
+                          (c.priority || c.admin_verified_priority || c.final_ai_priority || c.ai_priority || c.ml_priority || '').toUpperCase() === 'LOW' ? 'bg-emerald-500' : 'bg-amber-500'
+                        }`}></span>
+                        {c.priority || c.admin_verified_priority || c.final_ai_priority || c.ai_priority || c.ml_priority} Priority
                       </span>
                     )}
-                    {c.department_name && (
-                      <span>🏢 {c.department_name}</span>
+                    {(c.department_name || c.ai_department) && (
+                      <span className="font-medium text-slate-700">
+                        🏢 {c.department_name ? c.department_name : `${c.ai_department} (AI Recommended)`}
+                      </span>
                     )}
                     {c.officer_name && (
-                      <span>👤 {c.officer_name}</span>
+                      <span className="font-medium text-slate-700">👤 {c.officer_name}</span>
                     )}
                   </div>
                   

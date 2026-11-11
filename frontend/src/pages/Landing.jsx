@@ -20,6 +20,12 @@ export default function Landing() {
             Report an Issue
           </Link>
           <Link 
+            to="/help" 
+            className="inline-flex items-center justify-center px-8 py-3.5 text-base font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg shadow-sm hover:bg-blue-100 hover:text-blue-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 transition-all duration-200"
+          >
+            📚 Get Help & Rules
+          </Link>
+          <Link 
             to="/track" 
             className="inline-flex items-center justify-center px-8 py-3.5 text-base font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm hover:bg-slate-50 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 transition-all duration-200"
           >
@@ -54,21 +60,26 @@ export default function Landing() {
         </div>
       </div>
       
-      <div className="mt-20 grid grid-cols-1 gap-8 sm:grid-cols-3 w-full">
+      <div className="mt-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 w-full">
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-4 text-xl">📝</div>
           <h3 className="text-lg font-semibold text-slate-900 mb-2">Easy Reporting</h3>
-          <p className="text-slate-600">Submit issues quickly with location tracking and smart AI categorization.</p>
+          <p className="text-slate-600 text-sm">Submit issues quickly with location tracking and smart AI categorization.</p>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center mb-4 text-xl">📚</div>
+          <h3 className="text-lg font-semibold text-slate-900 mb-2">Official Rules & Help</h3>
+          <p className="text-slate-600 text-sm">Review government acts, circulars, and policies before or during filing.</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="w-12 h-12 bg-green-100 text-green-600 rounded-lg flex items-center justify-center mb-4 text-xl">🔍</div>
           <h3 className="text-lg font-semibold text-slate-900 mb-2">Real-time Tracking</h3>
-          <p className="text-slate-600">Monitor the progress of your complaints with transparent status updates.</p>
+          <p className="text-slate-600 text-sm">Monitor the progress of your complaints with transparent status updates.</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center mb-4 text-xl">⚡</div>
           <h3 className="text-lg font-semibold text-slate-900 mb-2">Swift Resolution</h3>
-          <p className="text-slate-600">Authorities receive prioritized alerts to resolve critical community issues faster.</p>
+          <p className="text-slate-600 text-sm">Authorities receive prioritized alerts to resolve critical community issues faster.</p>
         </div>
       </div>
     </div>
