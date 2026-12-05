@@ -292,7 +292,7 @@ The Municipal Help Centre uses a separate document-processing and retrieval work
 The main repository structure is:
 
 ```text
-civicresolver/
+Report.Track.Resolve/
 │
 ├── backend/
 │   ├── app/
@@ -362,12 +362,12 @@ Install the following before running the project:
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/Rehanpatel3858/civicresolver.git
+git clone https://github.com/Rehanpatel3858/Report.Track.Resolve.git
 ```
 
 Move into the project directory:
 ```bash
-cd civicresolver
+cd Report.Track.Resolve
 ```
 
 ### 2. Backend Setup
@@ -765,8 +765,9 @@ Until a license is added, do not assume that the source code is available for un
 **Rehan Patel**  
 **Project:** CivicResolve  
 **GitHub:** [@Rehanpatel3858](https://github.com/Rehanpatel3858)  
-**Repository:** [CivicResolve on GitHub](https://github.com/Rehanpatel3858/civicresolver)
+**Repository:** [CivicResolve on GitHub](https://github.com/Rehanpatel3858/Report.Track.Resolve)
 
 <p align="center">
   <b>CivicResolve — Making Civic Grievance Management More Accessible, Transparent and Intelligent.</b>
 </p>
+
