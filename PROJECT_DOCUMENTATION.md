@@ -291,7 +291,7 @@ Supervised Multilingual ML Classifier      Google Gemini AI Semantic Analysis
 LLM-only classification occasionally struggles with informal Hinglish phrasing, Devanagari Marathi idioms, or superficial keyword matching (e.g. routing `"street venders ne foothpath pr thela laga re hai"` or `"फुटपाथवर फेरीवाल्यांनी अतिक्रमण केले आहे"` to *General Services Department* or *Road & Transport Department* due to the word *"footpath/रस्ता"*). The supervised ML model provides deterministic, language-agnostic baseline department predictions.
 
 ### Multilingual Prototype Training Dataset
-- **File Path**: [`backend/ml/data/complaint_training_data.csv`](file:///c:/Users/Rehan/OneDrive/Documents/idealabsem5/backend/ml/data/complaint_training_data.csv)
+- **File Path**: [`backend/ml/data/complaint_training_data.csv`](backend/ml/data/complaint_training_data.csv)
 - **Dataset Notice**: `Prototype multilingual training dataset` (created specifically for platform prototype evaluation).
 - **Dataset Size**: **405 labeled complaints** distributed across all 10 official municipal departments.
 - **Language Distribution**:
@@ -302,7 +302,7 @@ LLM-only classification occasionally struggles with informal Hinglish phrasing, 
   - Code-Mixed (Hinglish + English / Devanagari + English): **36 samples**
 
 ### Multilingual Preprocessing Pipeline
-Defined in [`backend/ml/multilingual_preprocessing.py`](file:///c:/Users/Rehan/OneDrive/Documents/idealabsem5/backend/ml/multilingual_preprocessing.py):
+Defined in [`backend/ml/multilingual_preprocessing.py`](backend/ml/multilingual_preprocessing.py):
 - **Language Detection** (`detect_language()`): Identifies script type (Devanagari vs Latin), Devanagari Marathi tokens (*आहे*, *फेरीवाल्यांनी*, *खड्डा*, *तुंबला*), Devanagari Hindi tokens (*है*, *गड्ढा*, *नाला*), Roman Marathi tokens (*aahe*, *feriwalyanni*, *khadda*), and Hinglish tokens (*pe*, *hai*, *bada*, *laga*).
 - **Unicode NFKC Normalization**: Standardizes Devanagari diacritics and ligatures.
 - **Spelling Normalization**: Corrects common citizen typos (`venders` $\rightarrow$ `vendors`, `foothpath` $\rightarrow$ `footpath`, `pothol` $\rightarrow$ `pothole`, `gargabe` $\rightarrow$ `garbage`, `feriwalyanni` $\rightarrow$ `feriwala`).
@@ -313,7 +313,7 @@ Uses a `FeatureUnion` combining word and character n-grams:
 2. **Character TF-IDF Vectorizer** (`char_wb`): Captures 3-to-5 character n-grams within word boundaries (max 5,000 features). This handles spelling mistakes, Devanagari prefixes/suffixes, and Roman transliterated variations.
 
 ### Model Selection & Validation Performance (v2.0)
-Trained using a 75/25 stratified train/test split (**303 train samples**, **102 validation samples**) via [`backend/ml/train_model.py`](file:///c:/Users/Rehan/OneDrive/Documents/idealabsem5/backend/ml/train_model.py):
+Trained using a 75/25 stratified train/test split (**303 train samples**, **102 validation samples**) via [`backend/ml/train_model.py`](backend/ml/train_model.py):
 
 | Candidate Model | Validation Accuracy | Weighted F1-Score | Status |
 | :--- | :--- | :--- | :--- |
@@ -350,15 +350,15 @@ Waste Management / Sanitation Department     0.8000    0.8000    0.8000        1
                             weighted avg     0.8284    0.8039    0.7933       102
 ```
 
-- **Model Artifact**: Saved as scikit-learn Pipeline at [`backend/ml/models/department_classifier.joblib`](file:///c:/Users/Rehan/OneDrive/Documents/idealabsem5/backend/ml/models/department_classifier.joblib).
-- **Metadata Artifact**: Saved at [`backend/ml/models/model_metadata.json`](file:///c:/Users/Rehan/OneDrive/Documents/idealabsem5/backend/ml/models/model_metadata.json).
+- **Model Artifact**: Saved as scikit-learn Pipeline at [`backend/ml/models/department_classifier.joblib`](backend/ml/models/department_classifier.joblib).
+- **Metadata Artifact**: Saved at [`backend/ml/models/model_metadata.json`](backend/ml/models/model_metadata.json).
 - **Training Command**: `python -m backend.ml.train_model` or `python backend/ml/train_model.py`.
 
 ---
 
 ## 11.2 Hybrid Decision Engine & Safe Failure Architecture
 
-Implemented in [`backend/app/services/department_decision.py`](file:///c:/Users/Rehan/OneDrive/Documents/idealabsem5/backend/app/services/department_decision.py):
+Implemented in [`backend/app/services/department_decision.py`](backend/app/services/department_decision.py):
 
 ### Decision Priority Order
 1. **Deterministic Rule Engine** (`run_rule_engine()`): Overrides superficial keyword matches for unambiguous multilingual domain signals (e.g. `अतिक्रमण`, `फेरीवाला`, `thela`, `feriwala` occupying public space always route to *Encroachment & Enforcement*).
@@ -468,7 +468,7 @@ CivicResolve strictly enforces **10 Official Municipal Departments**:
 - **Citizen Evidence**: Primary photo attached during complaint submission (`image_url`).
 - **Officer Inspection Evidence**: Photo captured by officer prior to starting work (`before_image`).
 - **Officer Work Proof**: Photo captured by officer showing completed repairs (`after_image`).
-- **Public Proof Display**: Both images rendered side-by-side on the public [`Track.jsx`](file:///c:/Users/Rehan/OneDrive/Documents/idealabsem5/frontend/src/pages/Track.jsx) page for citizen verification.
+- **Public Proof Display**: Both images rendered side-by-side on the public [`Track.jsx`](frontend/src/pages/Track.jsx) page for citizen verification.
 
 ---
 
