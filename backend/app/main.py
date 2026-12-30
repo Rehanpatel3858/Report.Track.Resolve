@@ -47,18 +47,26 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Configure CORS with explicit allowed origins from environment (never '*' with credentials)
-_raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
-_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip() and o.strip() != "*"]
-if not _allowed_origins:
-    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173","https://civicresolve-pi.vercel.app"]
+# Configure CORS with explicit allowed origins (never '*' with credentials)
+_default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://civicresolve-pi.vercel.app",
+]
+_raw_origins = os.getenv("CORS_ORIGINS", "")
+_env_origins = [
+    o.strip().rstrip("/")
+    for o in _raw_origins.split(",")
+    if o.strip() and o.strip() != "*"
+]
+_allowed_origins = list(dict.fromkeys(_default_origins + _env_origins))
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Cache-Control", "Pragma"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
