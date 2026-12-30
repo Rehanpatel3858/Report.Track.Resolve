@@ -123,7 +123,7 @@ def _complaint_to_doc(c: Complaint, citizen_name: Optional[str] = None) -> Dict[
 
 def _doc_to_complaint(doc: Dict[str, Any]) -> Complaint:
     attachments = doc.get("attachments") or {}
-    issue_id = doc.get("issue_id") or doc.get("id")
+    issue_id = str(doc.get("issue_id") or doc.get("id") or "")
     officer_id = doc.get("assigned_officer_id") if doc.get("assigned_officer_id") is not None else doc.get("officer_id")
     admin_remark = doc.get("admin_notes") if doc.get("admin_notes") is not None else doc.get("admin_remark")
     timeline = doc.get("timeline") if doc.get("timeline") is not None else doc.get("status_history")

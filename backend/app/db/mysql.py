@@ -1,6 +1,6 @@
 """
 MySQL Authentication & User Repository for CivicResolve.
-Handles connection pooling/creation via PyMySQL, `users` table initialization,
+Handles connections via PyMySQL with DictCursor, `users` table initialization,
 seeding Admin & Department Officer accounts, and parameterized user CRUD queries.
 """
 
@@ -8,7 +8,7 @@ import os
 import re
 import logging
 from pathlib import Path
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Mapping
 
 import pymysql
 from pymysql.cursors import DictCursor
@@ -55,20 +55,29 @@ def _get_mysql_config() -> Dict[str, Any]:
 
 def _connect(include_db: bool = True) -> pymysql.connections.Connection:
     cfg = _get_mysql_config()
-    kwargs: Dict[str, Any] = {
-        "host": cfg["host"],
-        "port": cfg["port"],
-        "user": cfg["user"],
-        "password": cfg["password"],
-        "charset": "utf8mb4",
-        "cursorclass": DictCursor,
-        "connect_timeout": 5,
-        "autocommit": False,
-    }
-    if include_db:
-        kwargs["database"] = cfg["database"]
     try:
-        return pymysql.connect(**kwargs)
+        if include_db:
+            return pymysql.connect(
+                host=str(cfg["host"]),
+                port=int(cfg["port"]),
+                user=str(cfg["user"]),
+                password=str(cfg["password"]),
+                database=str(cfg["database"]),
+                charset="utf8mb4",
+                cursorclass=DictCursor,
+                connect_timeout=5,
+                autocommit=False,
+            )
+        return pymysql.connect(
+            host=str(cfg["host"]),
+            port=int(cfg["port"]),
+            user=str(cfg["user"]),
+            password=str(cfg["password"]),
+            charset="utf8mb4",
+            cursorclass=DictCursor,
+            connect_timeout=5,
+            autocommit=False,
+        )
     except pymysql.MySQLError as exc:
         logger.error("MySQL connection failed: %s", exc)
         raise HTTPException(
@@ -80,33 +89,34 @@ def _connect(include_db: bool = True) -> pymysql.connections.Connection:
         ) from exc
 
 
-def _row_to_user(row: Dict[str, Any]) -> User:
+def _row_to_user(row: Mapping[str, Any]) -> User:
     role_upper = str(row["role"]).upper()
     # Citizens expose their MySQL numeric primary key string (e.g., "16") or seeded user_code if present;
     # Officers/Admin use user_code (e.g., "O1", "U_ADMIN") when set so existing department assignments match cleanly.
-    external_id = row.get("user_code") or str(row["id"])
+    user_code = row.get("user_code")
+    external_id = str(user_code) if user_code else str(row["id"])
     return User(
         id=external_id,
         mysql_id=int(row["id"]),
-        name=row["full_name"],
-        email=row["email"],
-        phone=row.get("phone"),
+        name=str(row["full_name"]),
+        email=str(row["email"]),
+        phone=str(row["phone"]) if row.get("phone") else None,
         role=role_upper,
-        department_id=row.get("department"),
-        password_hash=row.get("password_hash"),
+        department_id=str(row["department"]) if row.get("department") else None,
+        password_hash=str(row["password_hash"]) if row.get("password_hash") else None,
     )
 
 
 def init_mysql_schema_and_seed() -> Dict[str, Any]:
     """Ensure MySQL database & `users` table exist, and seed Admin, Officers, and demo Citizen."""
     cfg = _get_mysql_config()
-    db_name = cfg["database"]
+    db_name = str(cfg["database"])
     if not re.fullmatch(r"[A-Za-z0-9_]{1,64}", db_name):
         raise ValueError("Invalid MYSQL_DATABASE identifier configured in environment.")
 
     conn_srv = _connect(include_db=False)
     try:
-        with conn_srv.cursor() as cur:
+        with conn_srv.cursor(DictCursor) as cur:
             cur.execute(
                 f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
             )
@@ -116,7 +126,7 @@ def init_mysql_schema_and_seed() -> Dict[str, Any]:
 
     conn = _connect(include_db=True)
     try:
-        with conn.cursor() as cur:
+        with conn.cursor(DictCursor) as cur:
             cur.execute(USERS_TABLE_DDL)
 
             # 1. Seed or update Admin account from ADMIN_PASSWORD in .env
@@ -128,10 +138,10 @@ def init_mysql_schema_and_seed() -> Dict[str, Any]:
                     (ADMIN_SEED["id"], ADMIN_SEED["email"]),
                 )
                 existing_admin = cur.fetchone()
-                if existing_admin:
+                if existing_admin is not None:
                     cur.execute(
                         "UPDATE users SET full_name = %s, password_hash = %s, role = 'admin' WHERE id = %s",
-                        (ADMIN_SEED["name"], admin_hash, existing_admin["id"]),
+                        (ADMIN_SEED["name"], admin_hash, int(existing_admin["id"])),
                     )
                 else:
                     cur.execute(
@@ -153,7 +163,7 @@ def init_mysql_schema_and_seed() -> Dict[str, Any]:
                     "SELECT id FROM users WHERE user_code = %s OR email = %s LIMIT 1",
                     (off["id"], off["email"]),
                 )
-                if not cur.fetchone():
+                if cur.fetchone() is None:
                     cur.execute(
                         """
                         INSERT INTO users (user_code, full_name, email, phone, password_hash, role, department)
@@ -177,7 +187,7 @@ def init_mysql_schema_and_seed() -> Dict[str, Any]:
                     "SELECT id FROM users WHERE user_code = %s OR email = %s LIMIT 1",
                     (cit["id"], cit["email"]),
                 )
-                if not cur.fetchone():
+                if cur.fetchone() is None:
                     cur.execute(
                         """
                         INSERT INTO users (user_code, full_name, email, phone, password_hash, role, department)
@@ -193,7 +203,8 @@ def init_mysql_schema_and_seed() -> Dict[str, Any]:
                     )
 
             cur.execute("SELECT COUNT(*) AS cnt FROM users")
-            total_users = cur.fetchone()["cnt"]
+            count_row = cur.fetchone()
+            total_users = int(count_row["cnt"]) if count_row is not None else 0
 
         conn.commit()
         logger.info("MySQL schema & users seeded (%s total users in '%s').", total_users, db_name)
@@ -205,7 +216,7 @@ def init_mysql_schema_and_seed() -> Dict[str, Any]:
 def get_user_by_id_or_code(identifier: str) -> Optional[User]:
     conn = _connect(include_db=True)
     try:
-        with conn.cursor() as cur:
+        with conn.cursor(DictCursor) as cur:
             if identifier.isdigit():
                 cur.execute(
                     "SELECT * FROM users WHERE id = %s OR user_code = %s LIMIT 1",
@@ -217,7 +228,7 @@ def get_user_by_id_or_code(identifier: str) -> Optional[User]:
                     (identifier,),
                 )
             row = cur.fetchone()
-            return _row_to_user(row) if row else None
+            return _row_to_user(row) if row is not None else None
     finally:
         conn.close()
 
@@ -229,7 +240,7 @@ def find_user_for_login(identifier: str, role: str) -> Optional[User]:
 
     conn = _connect(include_db=True)
     try:
-        with conn.cursor() as cur:
+        with conn.cursor(DictCursor) as cur:
             if role_db == "citizen":
                 if digits:
                     cur.execute(
@@ -292,7 +303,7 @@ def find_user_for_login(identifier: str, role: str) -> Optional[User]:
                 return None
 
             row = cur.fetchone()
-            return _row_to_user(row) if row else None
+            return _row_to_user(row) if row is not None else None
     finally:
         conn.close()
 
@@ -302,14 +313,14 @@ def create_citizen_user(
 ) -> User:
     conn = _connect(include_db=True)
     try:
-        with conn.cursor() as cur:
+        with conn.cursor(DictCursor) as cur:
             cur.execute("SELECT id FROM users WHERE LOWER(email) = %s LIMIT 1", (email.lower(),))
-            if cur.fetchone():
+            if cur.fetchone() is not None:
                 raise HTTPException(status_code=400, detail="An account with this email already exists")
 
             if phone:
                 cur.execute("SELECT id FROM users WHERE phone = %s LIMIT 1", (phone,))
-                if cur.fetchone():
+                if cur.fetchone() is not None:
                     raise HTTPException(status_code=400, detail="An account with this phone number already exists")
 
             cur.execute(
@@ -323,6 +334,8 @@ def create_citizen_user(
             cur.execute("SELECT * FROM users WHERE id = %s LIMIT 1", (new_id,))
             row = cur.fetchone()
         conn.commit()
+        if row is None:
+            raise HTTPException(status_code=500, detail="Failed to retrieve created user account")
         return _row_to_user(row)
     except HTTPException:
         conn.rollback()
@@ -337,7 +350,7 @@ def create_citizen_user(
 def list_all_users() -> List[User]:
     conn = _connect(include_db=True)
     try:
-        with conn.cursor() as cur:
+        with conn.cursor(DictCursor) as cur:
             cur.execute("SELECT * FROM users ORDER BY id ASC")
             rows = cur.fetchall()
             return [_row_to_user(r) for r in rows]
@@ -348,7 +361,7 @@ def list_all_users() -> List[User]:
 def list_officers(department_id: Optional[str] = None) -> List[User]:
     conn = _connect(include_db=True)
     try:
-        with conn.cursor() as cur:
+        with conn.cursor(DictCursor) as cur:
             if department_id:
                 cur.execute(
                     "SELECT * FROM users WHERE role = 'officer' AND department = %s ORDER BY id ASC",
@@ -367,9 +380,10 @@ def check_mysql_health() -> Dict[str, Any]:
     try:
         conn = _connect(include_db=True)
         try:
-            with conn.cursor() as cur:
+            with conn.cursor(DictCursor) as cur:
                 cur.execute("SELECT COUNT(*) AS cnt FROM users")
-                cnt = cur.fetchone()["cnt"]
+                count_row = cur.fetchone()
+                cnt = int(count_row["cnt"]) if count_row is not None else 0
             return {"status": "connected", "database": cfg["database"], "users_count": cnt}
         finally:
             conn.close()

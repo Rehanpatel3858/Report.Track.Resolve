@@ -290,4 +290,6 @@ def verify_complaint(id: str, payload: VerifyRequest):
             "notes": "Citizen confirmed resolution." if payload.resolved else "Citizen reopened complaint.",
         },
     )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Complaint not found")
     return {"message": "Verification recorded", "status": updated.status}
