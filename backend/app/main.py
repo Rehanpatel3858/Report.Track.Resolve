@@ -51,7 +51,7 @@ app = FastAPI(
 _raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 _allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip() and o.strip() != "*"]
 if not _allowed_origins:
-    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173","https://civicresolve-pi.vercel.app"]
 
 app.add_middleware(
     CORSMiddleware,
