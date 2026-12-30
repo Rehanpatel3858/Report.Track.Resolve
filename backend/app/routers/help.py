@@ -1,3 +1,5 @@
+from datetime import datetime
+from pathlib import Path
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, HTTPException, Depends, Query, UploadFile, File, Form
 from app.schemas.all_schemas import (
@@ -203,10 +205,14 @@ async def admin_upload_pdf(
     publicationDate: Optional[str] = Form(None),
     relatedCategories: Optional[str] = Form("")
 ):
-    if not file.filename.lower().endswith(".pdf"):
+    safe_name = Path(file.filename or "").name
+    if not safe_name.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are supported.")
 
+    max_bytes = 20 * 1024 * 1024  # 20 MB limit
     pdf_bytes = await file.read()
+    if len(pdf_bytes) > max_bytes:
+        raise HTTPException(status_code=413, detail="Uploaded PDF exceeds 20 MB maximum size.")
     pages_data = extract_text_from_pdf_bytes(pdf_bytes)
     
     full_text = "\n\n".join([f"--- Page {p['page']} ---\n" + p['text'] for p in pages_data])
@@ -231,7 +237,7 @@ async def admin_upload_pdf(
         "title_hi": title_hi,
         "description": summary_data.get("aiSummary", f"Official {dept_name} regulatory document issued by {issuingAuthority}."),
         "category": category,
-        "officialUrl": f"/documents/{file.filename}",
+        "officialUrl": f"/documents/{safe_name}",
         "documentType": "PDF",
         "language": "English",
         "issuingAuthority": issuingAuthority,
@@ -253,7 +259,7 @@ async def admin_upload_pdf(
         document_id=doc_id,
         department_id=departmentId,
         document_title=title,
-        official_url=f"/documents/{file.filename}",
+        official_url=f"/documents/{safe_name}",
         issuing_authority=issuingAuthority,
         pages_data=pages_data
     )

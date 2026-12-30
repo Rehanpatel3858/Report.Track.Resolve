@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../api/config';
+import { getAuthToken } from '../utils/auth';
 
 export default function AdminHelpManager() {
   const [departments, setDepartments] = useState([]);
@@ -70,7 +71,7 @@ export default function AdminHelpManager() {
   });
 
   const getAdminHeaders = () => {
-    const token = localStorage.getItem('token') || 'admin-token';
+    const token = getAuthToken() || '';
     return {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
@@ -250,7 +251,7 @@ export default function AdminHelpManager() {
 
     setIsUploadingPdf(true);
     try {
-      const token = localStorage.getItem('token') || 'admin-token';
+      const token = getAuthToken() || '';
       const formData = new FormData();
       formData.append('file', pdfFile);
       formData.append('department_id', pdfUploadData.department_id);

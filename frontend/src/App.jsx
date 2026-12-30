@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import Landing from './pages/Landing';
 import GuestReport from './pages/GuestReport';
@@ -30,6 +30,7 @@ function App() {
           <Route path="/rules" element={<HelpCenter />} />
           
           {/* Auth Routes */}
+          <Route path="/login" element={<CitizenLogin />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/citizen/login" element={<CitizenLogin />} />
           <Route path="/citizen/register" element={<CitizenRegister />} />
@@ -50,6 +51,7 @@ function App() {
 
           {/* Protected Officer Routes */}
           <Route element={<ProtectedRoute role="OFFICER" />}>
+            <Route path="/officer" element={<Navigate to="/officer/dashboard" replace />} />
             <Route path="/officer/dashboard" element={<OfficerDashboard />} />
           </Route>
         </Route>

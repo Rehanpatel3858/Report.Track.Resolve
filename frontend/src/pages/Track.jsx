@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
+import BackButton from '../components/BackButton';
 
 export default function Track() {
   const { id: routeId } = useParams();
@@ -172,6 +173,9 @@ export default function Track() {
 
   return (
     <div className="max-w-3xl mx-auto min-h-[70vh] pb-12 font-sans">
+      <div className="mb-4">
+        <BackButton fallbackTo="/" />
+      </div>
       <div className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
         {/* Search Header */}
         <div className="px-6 py-8 sm:p-10 border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">

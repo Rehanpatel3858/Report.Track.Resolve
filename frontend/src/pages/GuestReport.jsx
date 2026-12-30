@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
+import BackButton from '../components/BackButton';
+import { getAuthToken, getAuthRole, isTokenExpired } from '../utils/auth';
 
 export default function GuestReport({ isCitizen = false }) {
   const [searchParams] = useSearchParams();
@@ -176,8 +178,10 @@ export default function GuestReport({ isCitizen = false }) {
     setIsLoading(true);
     try {
       const headers = { 'Content-Type': 'application/json' };
-      const token = localStorage.getItem('token');
-      if (token && isCitizen) headers['Authorization'] = `Bearer ${token}`;
+      const token = getAuthToken();
+      if (token && !isTokenExpired(token) && (isCitizen || getAuthRole() === 'citizen')) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
 
       const res = await fetch(`${API_BASE_URL}/api/complaints/${complaintId}/support`, {
         method: 'POST',
@@ -217,8 +221,8 @@ export default function GuestReport({ isCitizen = false }) {
     setStatus('');
     try {
       const headers = { 'Content-Type': 'application/json' };
-      const token = localStorage.getItem('token');
-      if (token && isCitizen) {
+      const token = getAuthToken();
+      if (token && !isTokenExpired(token) && (isCitizen || getAuthRole() === 'citizen')) {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
@@ -521,6 +525,9 @@ export default function GuestReport({ isCitizen = false }) {
 
   return (
     <div className="max-w-2xl mx-auto">
+      <div className="mb-4">
+        <BackButton fallbackTo={isCitizen ? '/citizen' : '/'} />
+      </div>
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="px-6 py-8 sm:p-10">
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Report an Issue</h1>

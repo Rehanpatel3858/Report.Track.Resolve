@@ -613,9 +613,9 @@ Create a `.env` file in the `backend/` directory:
 # Google Gemini API Key for AI Triage & Semantic Duplicate Check
 GEMINI_API_KEY=your_actual_gemini_api_key_here
 
-# Optional Admin Credentials
+# Admin & Database Credentials (set securely in backend/.env)
 ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin123
+ADMIN_PASSWORD=your_secure_admin_password
 ```
 
 ---

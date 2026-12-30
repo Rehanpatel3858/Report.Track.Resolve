@@ -7,6 +7,13 @@ build/
 *.pem
 *.key
 secrets.*
+*.sql
+*.dump
+*.bak
+*.sqlite
+*.db
+uploads/
+backend/uploads/
 .venv
 venv/
 __pycache__/

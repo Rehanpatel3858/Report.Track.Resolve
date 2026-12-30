@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
 import AskAIRulesModal from '../components/AskAIRulesModal';
 import ComplaintEligibilityChecker from '../components/ComplaintEligibilityChecker';
+import BackButton from '../components/BackButton';
 
 export default function DepartmentHelp() {
   const { departmentId } = useParams();
@@ -88,12 +89,15 @@ export default function DepartmentHelp() {
     <div className="space-y-8 max-w-7xl mx-auto pb-16 text-left">
       {/* Breadcrumb & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-2">
-          <Link to="/help" className="hover:text-blue-600 font-semibold flex items-center gap-1">
-            <span>📚 Help Centre</span>
-          </Link>
-          <span>/</span>
-          <span className="text-slate-800 font-bold">{deptData.name}</span>
+        <div className="flex items-center gap-3">
+          <BackButton fallbackTo="/help" />
+          <div className="flex items-center gap-2">
+            <Link to="/help" className="hover:text-blue-600 font-semibold flex items-center gap-1">
+              <span>📚 Help Centre</span>
+            </Link>
+            <span>/</span>
+            <span className="text-slate-800 font-bold">{deptData.name}</span>
+          </div>
         </div>
 
         {/* Language Switcher */}

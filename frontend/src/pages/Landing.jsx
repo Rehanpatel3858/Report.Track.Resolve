@@ -36,7 +36,14 @@ export default function Landing() {
           No registration required to report or track issues.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
+        <div className="flex flex-wrap gap-4 justify-center mt-6 items-center">
+          <Link 
+            to="/citizen/register" 
+            className="text-sm font-semibold text-emerald-700 hover:text-emerald-800 transition-colors"
+          >
+            Citizen Sign Up
+          </Link>
+          <span className="hidden sm:inline text-slate-300">|</span>
           <Link 
             to="/citizen/login" 
             className="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors"
@@ -46,7 +53,7 @@ export default function Landing() {
           <span className="hidden sm:inline text-slate-300">|</span>
           <Link 
             to="/officer/login" 
-            className="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors"
+            className="text-sm font-medium text-slate-600 hover:text-amber-700 transition-colors"
           >
             Officer Login
           </Link>

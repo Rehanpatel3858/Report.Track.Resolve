@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
 import AskAIRulesModal from '../components/AskAIRulesModal';
 import ComplaintEligibilityChecker from '../components/ComplaintEligibilityChecker';
+import BackButton from '../components/BackButton';
 
 export default function HelpCenter() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -215,8 +216,11 @@ export default function HelpCenter() {
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 text-xs font-semibold uppercase tracking-wider">
-            🏛️ {currentT.badge}
+          <div className="flex items-center gap-3 flex-wrap">
+            <BackButton fallbackTo="/" variant="light" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 text-xs font-semibold uppercase tracking-wider">
+              🏛️ {currentT.badge}
+            </div>
           </div>
 
           {/* Language Toggle */}

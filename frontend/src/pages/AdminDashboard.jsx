@@ -1,70 +1,68 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
 import AdminHelpManager from '../components/AdminHelpManager';
+import BackButton from '../components/BackButton';
+import { getAuthToken, clearAuthSession } from '../utils/auth';
 
 export default function AdminDashboard() {
+  const navigate = useNavigate();
   const [complaints, setComplaints] = useState([]);
   const [analytics, setAnalytics] = useState(null);
+  const [officersDirectory, setOfficersDirectory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('New');
-  const [mainViewTab, setMainViewTab] = useState('grievances'); // 'grievances' | 'help_centre'
+  const [mainViewTab, setMainViewTab] = useState('grievances'); // 'grievances' | 'officers' | 'help_centre'
 
   const fetchDashboardData = async () => {
     setLoading(true);
     setError('');
 
-    // Ensure valid admin token for prototype session
-    let token = localStorage.getItem('token');
-    let role = localStorage.getItem('role');
-    if (!token || token !== 'admin-token' || role !== 'ADMIN') {
-      token = 'admin-token';
-      localStorage.setItem('token', 'admin-token');
-      localStorage.setItem('role', 'ADMIN');
+    const token = getAuthToken();
+    if (!token) {
+      clearAuthSession();
+      navigate('/admin/login', { replace: true });
+      return;
     }
 
-    const headers = { 
+    const headers = {
       'Authorization': `Bearer ${token}`,
       'Cache-Control': 'no-cache',
       'Pragma': 'no-cache'
     };
-    
-    let compSuccess = false;
 
     // 1. Fetch Complaints List
     try {
       const compRes = await fetch(`${API_BASE_URL}/api/admin/complaints`, { headers });
       if (compRes.status === 401 || compRes.status === 403) {
-        // Retry with refreshed admin token
-        localStorage.setItem('token', 'admin-token');
-        const retryRes = await fetch(`${API_BASE_URL}/api/admin/complaints`, { 
-          headers: { ...headers, 'Authorization': 'Bearer admin-token' }
-        });
-        if (!retryRes.ok) throw new Error(`Admin Authorization Failed (${retryRes.status})`);
-        setComplaints(await retryRes.json());
-        compSuccess = true;
-      } else if (!compRes.ok) {
-        throw new Error(`Failed to load grievances (HTTP ${compRes.status}: ${compRes.statusText})`);
-      } else {
-        setComplaints(await compRes.json());
-        compSuccess = true;
+        clearAuthSession();
+        navigate('/admin/login', { replace: true });
+        return;
       }
+      if (!compRes.ok) {
+        throw new Error(`Failed to load grievances (HTTP ${compRes.status}: ${compRes.statusText})`);
+      }
+      setComplaints(await compRes.json());
     } catch (err) {
       console.error("[AdminDashboard Error] Complaints fetch failed:", err);
       setError(`Unable to connect to Admin API at ${API_BASE_URL}. (${err.message})`);
     }
 
-    // 2. Fetch Analytics (Independent Call - Does not block dashboard if it fails)
+    // 2. Fetch Analytics & Officers Directory (Non-blocking)
     try {
-      const analyticsRes = await fetch(`${API_BASE_URL}/api/admin/analytics`, { 
-        headers: { 'Authorization': 'Bearer admin-token', 'Cache-Control': 'no-cache' }
-      });
+      const [analyticsRes, officersRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/admin/analytics`, { headers }),
+        fetch(`${API_BASE_URL}/api/officers`, { headers })
+      ]);
       if (analyticsRes.ok) {
         setAnalytics(await analyticsRes.json());
       }
+      if (officersRes.ok) {
+        setOfficersDirectory(await officersRes.json());
+      }
     } catch (err) {
-      console.warn("[AdminDashboard Warning] Analytics API failed, using computed fallback:", err);
+      console.warn("[AdminDashboard Warning] Secondary admin fetch failed:", err);
     } finally {
       setLoading(false);
     }
@@ -73,6 +71,11 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  const handleLogout = () => {
+    clearAuthSession();
+    navigate('/admin/login', { replace: true });
+  };
 
   const tabs = [
     { label: 'New', status: 'Awaiting Admin Review' },
@@ -106,29 +109,34 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto font-sans">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Admin Portal Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">Platform overview, grievance verification & AI triage analytics.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="flex items-start sm:items-center gap-3 flex-wrap">
+          <BackButton fallbackTo="/admin/login" />
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Admin Portal Dashboard</h1>
+            <p className="text-sm text-slate-500 mt-0.5">Platform overview, grievance verification & AI triage analytics.</p>
+          </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <button
+            type="button"
             onClick={fetchDashboardData}
             className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
           >
             🔄 Refresh Data
           </button>
-          <Link 
-            to="/officer/login" 
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition-colors shadow-sm"
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-xl transition-colors shadow-xs"
           >
-            Officer Directory &rarr;
-          </Link>
+            Logout
+          </button>
         </div>
       </div>
 
-      {/* Top View Selector: Grievances vs Help Centre Manager */}
-      <div className="flex border-b border-slate-200 gap-6">
+      {/* Top View Selector: Grievances vs Department Officers vs Help Centre Manager */}
+      <div className="flex border-b border-slate-200 gap-6 flex-wrap">
         <button
           onClick={() => setMainViewTab('grievances')}
           className={`pb-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
@@ -140,6 +148,20 @@ export default function AdminDashboard() {
           <span>📋 Grievance Management</span>
           <span className="px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-800 font-extrabold">
             {complaints.length}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setMainViewTab('officers')}
+          className={`pb-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
+            mainViewTab === 'officers'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <span>👮 Department Officers</span>
+          <span className="px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-800 font-extrabold">
+            {officersDirectory.length}
           </span>
         </button>
 
@@ -157,6 +179,48 @@ export default function AdminDashboard() {
           </span>
         </button>
       </div>
+
+      {/* Render Department Officers Directory Tab */}
+      {mainViewTab === 'officers' && (
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Department Officer Directory & Workloads</h2>
+              <p className="text-xs text-slate-500">All provisioned municipal officer accounts across departments D1–D10.</p>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-3">Officer ID</th>
+                  <th className="px-6 py-3">Name</th>
+                  <th className="px-6 py-3">Email</th>
+                  <th className="px-6 py-3">Department</th>
+                  <th className="px-6 py-3">Active Workload</th>
+                  <th className="px-6 py-3">Resolved</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {officersDirectory.map((off) => (
+                  <tr key={off.id} className="hover:bg-slate-50">
+                    <td className="px-6 py-3 font-mono font-bold text-blue-700">{off.id}</td>
+                    <td className="px-6 py-3 font-semibold text-slate-900">{off.name}</td>
+                    <td className="px-6 py-3 text-slate-600">{off.email}</td>
+                    <td className="px-6 py-3">
+                      <span className="text-xs font-medium bg-slate-100 px-2.5 py-1 rounded-md text-slate-700">
+                        {off.department_id} — {off.department}
+                      </span>
+                    </td>
+                    <td className="px-6 py-3 font-bold text-amber-700">{off.active_workload}</td>
+                    <td className="px-6 py-3 font-bold text-emerald-700">{off.completed_complaints}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Render Manage Help Centre Tab */}
       {mainViewTab === 'help_centre' && (

@@ -39,7 +39,7 @@ def test_api_duplicate_flow():
 
     # 3. Test POST /api/complaints/{id}/support
     print("\n--- API Test 3: Support existing complaint ---")
-    initial_support = get_db()[0].support_count
+    initial_support = next(c for c in get_db() if c.id == 'GRV-1001').support_count
     resp_sup = client.post("/api/complaints/GRV-1001/support")
     assert resp_sup.status_code == 200
     sup_data = resp_sup.json()

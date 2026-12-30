@@ -2,6 +2,7 @@ import sys
 import json
 from fastapi.testclient import TestClient
 from app.main import app
+from app.data.seed_credentials import ADMIN_SEED
 
 client = TestClient(app)
 
@@ -9,7 +10,7 @@ def run_tests():
     print("Starting AI Assignment Workflow Integration Tests...\n")
     
     # 1. Login as admin
-    login_res = client.post("/api/auth/admin/login", json={"username": "admin", "password": "admin123"})
+    login_res = client.post("/api/auth/admin/login", json={"username": ADMIN_SEED["username"], "password": ADMIN_SEED["password"]})
     if login_res.status_code != 200:
         print(f"[FAIL] Admin login failed: {login_res.status_code} {login_res.text}")
         sys.exit(1)

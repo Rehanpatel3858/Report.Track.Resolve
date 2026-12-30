@@ -15,23 +15,42 @@ class ComplaintStatus(str, Enum):
     REOPENED = "Reopened"
 
 class UserLogin(BaseModel):
-    email: str
+    email: Optional[str] = None
+    identifier: Optional[str] = None
+    password: str
+
+class CitizenRegister(BaseModel):
+    name: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    identifier: Optional[str] = None
+    password: str
+
+class OfficerLogin(BaseModel):
+    identifier: Optional[str] = None
+    email: Optional[str] = None
     password: str
 
 class AdminLogin(BaseModel):
-    username: str
+    username: Optional[str] = None
+    email: Optional[str] = None
     password: str
 
 class Token(BaseModel):
     access_token: str
-    token_type: str
+    token_type: str = "bearer"
+    role: Optional[str] = None
+    user: Optional[Dict[str, Any]] = None
 
 class User(BaseModel):
     id: str
+    mysql_id: Optional[int] = None
     name: str
     email: str
+    phone: Optional[str] = None
     role: str
     department_id: Optional[str] = None
+    password_hash: Optional[str] = Field(default=None, exclude=True)
 
 class Location(BaseModel):
     latitude: Optional[float] = None
@@ -39,6 +58,7 @@ class Location(BaseModel):
     address: Optional[str] = None
 
 class ComplaintCreate(BaseModel):
+    title: Optional[str] = None
     description: str
     category: Optional[str] = None
     location: Location
@@ -106,10 +126,12 @@ class AIRecommendation(BaseModel):
 
 class Complaint(BaseModel):
     id: str
+    title: Optional[str] = None
     description: str
     category: Optional[str] = None
     location: Location
     image_url: Optional[str] = None
+    citizen_name: Optional[str] = None
     
     # AI recommendations
     ai_category: Optional[str] = None
@@ -164,7 +186,7 @@ class Complaint(BaseModel):
 
 class StatusUpdate(BaseModel):
     status: str
-    progress: int
+    progress: int = Field(ge=0, le=100)
     remarks: Optional[str] = None
     before_image: Optional[str] = None
     after_image: Optional[str] = None

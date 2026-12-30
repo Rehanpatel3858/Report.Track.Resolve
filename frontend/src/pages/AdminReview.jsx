@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
+import BackButton from '../components/BackButton';
+import { getAuthToken, clearAuthSession } from '../utils/auth';
 
 export default function AdminReview() {
   const { id } = useParams();
@@ -29,14 +31,24 @@ export default function AdminReview() {
       setLoading(true);
       setError(null);
       try {
-        const token = localStorage.getItem('token') || 'admin-token';
+        const token = getAuthToken();
+        if (!token) {
+          clearAuthSession();
+          navigate('/admin/login', { replace: true });
+          return;
+        }
         const headers = { 'Authorization': `Bearer ${token}` };
         
         // Mark as under review
-        await fetch(`${API_BASE_URL}/api/admin/complaints/${id}/review`, { 
+        const revRes = await fetch(`${API_BASE_URL}/api/admin/complaints/${id}/review`, { 
           method: 'PUT',
           headers
         });
+        if (revRes.status === 401 || revRes.status === 403) {
+          clearAuthSession();
+          navigate('/admin/login', { replace: true });
+          return;
+        }
 
         // Fetch complaint details and departments
         const [compRes, deptRes] = await Promise.all([
@@ -100,7 +112,8 @@ export default function AdminReview() {
         return;
       }
       try {
-        const token = localStorage.getItem('token') || 'admin-token';
+        const token = getAuthToken();
+        if (!token) return;
         const headers = { 'Authorization': `Bearer ${token}` };
         const res = await fetch(`${API_BASE_URL}/api/admin/departments/${departmentId}/officers`, { headers });
         if (res.ok) {
@@ -134,7 +147,12 @@ export default function AdminReview() {
     
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token') || 'admin-token';
+      const token = getAuthToken();
+      if (!token) {
+        clearAuthSession();
+        navigate('/admin/login', { replace: true });
+        return;
+      }
       const res = await fetch(`${API_BASE_URL}/api/admin/complaints/${id}/approve`, {
         method: 'POST',
         headers: {
@@ -173,7 +191,12 @@ export default function AdminReview() {
 
     setRejecting(true);
     try {
-      const token = localStorage.getItem('token') || 'admin-token';
+      const token = getAuthToken();
+      if (!token) {
+        clearAuthSession();
+        navigate('/admin/login', { replace: true });
+        return;
+      }
       const res = await fetch(`${API_BASE_URL}/api/admin/complaints/${id}/reject`, {
         method: 'POST',
         headers: {
@@ -202,7 +225,12 @@ export default function AdminReview() {
 
   const handleDuplicateOverride = async (confirmDuplicate) => {
     try {
-      const token = localStorage.getItem('token') || 'admin-token';
+      const token = getAuthToken();
+      if (!token) {
+        clearAuthSession();
+        navigate('/admin/login', { replace: true });
+        return;
+      }
       const res = await fetch(`${API_BASE_URL}/api/admin/complaints/${id}/duplicate-override`, {
         method: 'PUT',
         headers: {
@@ -235,9 +263,7 @@ export default function AdminReview() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-5">
         <div className="flex items-center gap-4">
-          <Link to="/admin" className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors">
-            ←
-          </Link>
+          <BackButton fallbackTo="/admin" />
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold text-slate-900">Review Complaint: {complaint.id}</h1>

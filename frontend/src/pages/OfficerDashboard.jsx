@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
+import BackButton from '../components/BackButton';
+import { getAuthToken, clearAuthSession } from '../utils/auth';
 
 export default function OfficerDashboard() {
+  const navigate = useNavigate();
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -20,10 +24,11 @@ export default function OfficerDashboard() {
     setLoading(true);
     setError(null);
     try {
-      let token = localStorage.getItem('token');
-      // If token is missing or generic admin token, check if officer session exists
-      if (!token || token === 'admin-token') {
-        token = localStorage.getItem('officer_token') || 'O101';
+      const token = getAuthToken();
+      if (!token) {
+        clearAuthSession();
+        navigate('/officer/login', { replace: true });
+        return;
       }
 
       const [compRes, meRes] = await Promise.all([
@@ -34,6 +39,12 @@ export default function OfficerDashboard() {
           headers: { 'Authorization': `Bearer ${token}` }
         })
       ]);
+
+      if (compRes.status === 401 || compRes.status === 403) {
+        clearAuthSession();
+        navigate('/officer/login', { replace: true });
+        return;
+      }
 
       if (!compRes.ok) {
         throw new Error(`GET /api/officers/me/complaints returned HTTP ${compRes.status}`);
@@ -74,7 +85,12 @@ export default function OfficerDashboard() {
     setSubmitting(true);
     
     try {
-      let token = localStorage.getItem('token') || localStorage.getItem('officer_token') || 'O101';
+      const token = getAuthToken();
+      if (!token) {
+        clearAuthSession();
+        navigate('/officer/login', { replace: true });
+        return;
+      }
       const res = await fetch(`${API_BASE_URL}/api/officers/complaints/${selectedComplaint.id}/status`, {
         method: 'PUT',
         headers: {
@@ -89,6 +105,12 @@ export default function OfficerDashboard() {
           after_image: afterImage
         })
       });
+
+      if (res.status === 401 || res.status === 403) {
+        clearAuthSession();
+        navigate('/officer/login', { replace: true });
+        return;
+      }
       
       if (res.ok) {
         alert("Status updated successfully.");
@@ -133,27 +155,32 @@ export default function OfficerDashboard() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    window.location.href = '/officer/login';
+    clearAuthSession();
+    navigate('/officer/login', { replace: true });
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Officer Dashboard {officerInfo ? `— ${officerInfo.name}` : ''}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {officerInfo ? `Assigned Officer for ${officerInfo.department_id || 'Department'}` : 'Manage complaints assigned to you.'}
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="flex items-start sm:items-center gap-3 flex-wrap">
+          <BackButton fallbackTo="/officer/login" />
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">
+              Officer Dashboard {officerInfo ? `— ${officerInfo.name}` : ''}
+            </h1>
+            <p className="text-sm text-slate-500 mt-0.5">
+              {officerInfo
+                ? `ID: ${officerInfo.id} • Department: ${officerInfo.department_id || 'General'}`
+                : 'Manage complaints assigned to your department/account.'}
+            </p>
+          </div>
         </div>
         <button 
+          type="button"
           onClick={handleLogout}
-          className="px-4 py-2 bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-semibold rounded-xl transition-colors text-sm flex items-center gap-1.5"
+          className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition-colors text-sm shadow-xs self-start sm:self-auto"
         >
-          🔄 Switch Officer
+          Logout
         </button>
       </div>
 

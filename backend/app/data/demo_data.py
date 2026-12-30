@@ -1,5 +1,9 @@
 from datetime import datetime
 from app.schemas.all_schemas import User, Complaint, Location, AIAnalysis
+from app.data.seed_credentials import ADMIN_SEED, CITIZEN_SEEDS, OFFICER_SEEDS
+from app.services.auth_service import hash_password
+from app.db.mysql import list_all_users
+from app.db.mongodb import get_all_complaints, init_mongodb
 
 departments_db = [
     {"id": "D1", "name": "Road & Transport Department", "description": "Road infrastructure and transportation complaints", "icon": "🛣️"},
@@ -14,27 +18,44 @@ departments_db = [
     {"id": "D10", "name": "General Services Department", "description": "Other civic service complaints", "icon": "📋"}
 ]
 
-users_db = [
-    User(id="U1", name="Citizen John", email="citizen@example.com", role="CITIZEN"),
-    User(id="U_ADMIN", name="Admin Alice", email="admin@example.com", role="ADMIN"),
-    
-    # Officers
-    User(id="O1", name="Rahul Sharma", email="rahul@example.com", role="OFFICER", department_id="D1"),
-    User(id="O2", name="Amit Patil", email="amit@example.com", role="OFFICER", department_id="D1"),
-    User(id="O3", name="Neha Shah", email="neha@example.com", role="OFFICER", department_id="D2"),
-    User(id="O4", name="Raj Mehta", email="raj@example.com", role="OFFICER", department_id="D2"),
-    User(id="O5", name="Sameer Joshi", email="sameer@example.com", role="OFFICER", department_id="D3"),
-    User(id="O6", name="Priya Singh", email="priya@example.com", role="OFFICER", department_id="D4"),
-    User(id="O7", name="Karan Desai", email="karan@example.com", role="OFFICER", department_id="D4"),
-    User(id="O8", name="Akash Kumar", email="akash@example.com", role="OFFICER", department_id="D5"),
-    User(id="O9", name="Rohan More", email="rohan@example.com", role="OFFICER", department_id="D6"),
-    User(id="O10", name="Sneha Patel", email="sneha@example.com", role="OFFICER", department_id="D7"),
-    User(id="O11", name="Vivek Shah", email="vivek@example.com", role="OFFICER", department_id="D8"),
-    User(id="O12", name="Arjun Verma", email="arjun@example.com", role="OFFICER", department_id="D9"),
-    User(id="O13", name="Pooja Mehta", email="pooja@example.com", role="OFFICER", department_id="D10"),
-]
+def _build_seed_users():
+    seeded = [
+        User(
+            id=ADMIN_SEED["id"],
+            name=ADMIN_SEED["name"],
+            email=ADMIN_SEED["email"],
+            role=ADMIN_SEED["role"],
+            password_hash=hash_password(ADMIN_SEED["password"]),
+        )
+    ]
+    for c in CITIZEN_SEEDS:
+        seeded.append(
+            User(
+                id=c["id"],
+                name=c["name"],
+                email=c["email"],
+                phone=c.get("phone"),
+                role=c["role"],
+                password_hash=hash_password(c["password"]),
+            )
+        )
+    for o in OFFICER_SEEDS:
+        seeded.append(
+            User(
+                id=o["id"],
+                name=o["name"],
+                email=o["email"],
+                role=o["role"],
+                department_id=o["department_id"],
+                password_hash=hash_password(o["password"]),
+            )
+        )
+    return seeded
 
-complaints_db = [
+
+users_db = _build_seed_users()
+
+SEED_COMPLAINTS = [
     Complaint(
         id="GRV-1001",
         description="Large pothole near Central Road bus stop causing traffic issues.",
@@ -146,8 +167,8 @@ complaints_db = [
         priority="Medium",
         department_id="D5",
         department_name="Electrical / Street Lighting Department",
-        officer_id="O1",
-        officer_name="Rahul Sharma",
+        officer_id="O8",
+        officer_name="Akash Kumar",
         
         status="In Progress",
         progress=64,
@@ -189,7 +210,7 @@ complaints_db = [
                 "status": "completed",
                 "meta": {
                     "Department": "Electrical / Street Lighting Department",
-                    "Officer": "Rahul Sharma"
+                    "Officer": "Akash Kumar"
                 }
             },
             {
@@ -227,11 +248,23 @@ complaints_db = [
     )
 ]
 
+_mongo_initialized = False
+
+
+def ensure_mongo_initialized():
+    global _mongo_initialized
+    if not _mongo_initialized:
+        init_mongodb(seed_complaints=SEED_COMPLAINTS)
+        _mongo_initialized = True
+
+
 def get_db():
-    return complaints_db
+    ensure_mongo_initialized()
+    return get_all_complaints()
+
 
 def get_users():
-    return users_db
+    return list_all_users()
 
 def get_departments():
     return departments_db

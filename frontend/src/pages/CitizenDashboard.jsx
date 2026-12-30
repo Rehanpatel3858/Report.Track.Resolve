@@ -1,30 +1,49 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../api/config';
+import BackButton from '../components/BackButton';
+import { getAuthToken, getAuthUser, clearAuthSession } from '../utils/auth';
 
 export default function CitizenDashboard() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const currentUser = getAuthUser();
 
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const headers = { 'Authorization': `Bearer ${token}` };
-        
+        const token = getAuthToken();
+        if (!token) {
+          clearAuthSession();
+          navigate('/citizen/login', { replace: true });
+          return;
+        }
+        const headers = { Authorization: `Bearer ${token}` };
+
         const res = await fetch(`${API_BASE_URL}/api/complaints/me`, { headers });
+        if (res.status === 401 || res.status === 403) {
+          clearAuthSession();
+          navigate('/citizen/login', { replace: true });
+          return;
+        }
         if (res.ok) {
           const data = await res.json();
           setComplaints(data);
         }
       } catch (e) {
-        console.error("Failed to fetch citizen complaints", e);
+        console.error('Failed to fetch citizen complaints', e);
       } finally {
         setLoading(false);
       }
     };
     fetchComplaints();
-  }, []);
+  }, [navigate]);
+
+  const handleLogout = () => {
+    clearAuthSession();
+    navigate('/citizen/login', { replace: true });
+  };
 
   const total = complaints.length;
   const inProgress = complaints.filter(c => c.status === 'In Progress' || c.status === 'Assigned' || c.status === 'Accepted by Officer').length;
@@ -34,25 +53,20 @@ export default function CitizenDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Citizen Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">Track and manage your submitted grievances.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="flex items-start sm:items-center gap-3 flex-wrap">
+          <BackButton fallbackTo="/" />
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">
+              Citizen Dashboard {currentUser?.name ? `— ${currentUser.name}` : ''}
+            </h1>
+            <p className="text-sm text-slate-500 mt-0.5">Track and manage your submitted grievances.</p>
+          </div>
         </div>
-        <div className="flex gap-3">
-          <Link to="/report" className="px-4 py-2 bg-blue-600 text-white rounded font-medium shadow-sm hover:bg-blue-700">
+        <div className="flex gap-3 items-center">
+          <Link to="/submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium shadow-sm hover:bg-blue-700 text-sm">
             Report New Issue
           </Link>
-          <button 
-            onClick={() => {
-              localStorage.removeItem('token');
-              localStorage.removeItem('role');
-              window.location.href = '/login';
-            }}
-            className="px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 font-medium rounded-lg transition-colors"
-          >
-            Logout
-          </button>
         </div>
       </div>
 
